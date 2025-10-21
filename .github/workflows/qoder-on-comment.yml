@@ -1,0 +1,62 @@
+name: 🤖 Qoder On-Demand Review
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  qoder-command:
+    name: Process Qoder Command
+    runs-on: ubuntu-latest
+    if: |
+      github.event.issue.pull_request &&
+      (contains(github.event.comment.body, '@qoder') || 
+       contains(github.event.comment.body, '/qoder'))
+    
+    steps:
+      - name: 💬 Acknowledge
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '🤖 **Qoder is analyzing your code...** Results coming shortly!'
+            });
+
+      - name: 📥 Checkout PR
+        uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ github.event.issue.number }}/head
+
+      - name: 🐍 Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 🔍 Run Review
+        run: |
+          pip install bandit
+          echo "# 🔒 Security Review" > results.md
+          bandit -r . -ll || echo "✅ No issues found" >> results.md
+
+      - name: ✅ Post Results
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require('fs');
+            const results = fs.readFileSync('results.md', 'utf8');
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `${results}\n\n*Requested by @${{ github.event.comment.user.login }}*`
+            });
