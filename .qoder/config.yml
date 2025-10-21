@@ -1,0 +1,77 @@
+# Qoder Configuration for demo-code-review
+version: 1.0
+
+review:
+  auto_review: true
+  triggers:
+    - pull_request
+    - comment: "@qoder"
+    - comment: "/qoder review"
+  
+  scope:
+    - security
+    - code_quality
+    - accessibility
+    - performance
+  
+  include:
+    - "**/*.py"
+    - "**/*.js"
+    - "**/*.html"
+    - "**/*.css"
+  
+  exclude:
+    - "**/*.db"
+    - "**/node_modules/**"
+    - "**/__pycache__/**"
+    - "**/venv/**"
+
+security:
+  checks:
+    - sql_injection
+    - xss
+    - csrf
+    - authentication
+    - secrets
+    - dependencies
+  
+  block_threshold: high
+  report_format: markdown
+
+code_quality:
+  python:
+    linter: pylint
+    max_line_length: 100
+    score_threshold: 8.0
+  
+  javascript:
+    linter: eslint
+    rules: recommended
+
+accessibility:
+  wcag_level: AA
+  checks:
+    - aria_labels
+    - semantic_html
+    - alt_text
+    - keyboard_navigation
+
+performance:
+  budgets:
+    - path: "static/*.js"
+      max_size: 100kb
+    - path: "static/*.css"
+      max_size: 50kb
+
+comments:
+  style: inline
+  include_suggestions: true
+  auto_fix: false
+
+notifications:
+  on:
+    - critical_issues
+    - review_complete
+  channels:
+    - github_comment
+    - pull_request_review
